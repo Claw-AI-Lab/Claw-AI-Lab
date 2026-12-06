@@ -25,6 +25,7 @@ from typing import Any
 
 from researchclaw.web.crawler import CrawlResult, WebCrawler
 from researchclaw.web.exa_search import ExaSearchClient
+from researchclaw.web.keenable_search import KeenableSearchClient
 from researchclaw.web.pdf_extractor import PDFContent, PDFExtractor
 from researchclaw.web.scholar import GoogleScholarClient, ScholarPaper
 from researchclaw.web.search import SearchResult, WebSearchClient, WebSearchResponse
@@ -139,6 +140,10 @@ class WebSearchAgent:
     ----------
     tavily_api_key:
         Tavily API key (optional, falls back to env var or DuckDuckGo).
+    keenable_enabled:
+        Opt in to Keenable search (default off). Works keyless.
+    keenable_api_key:
+        Optional Keenable API key (falls back to ``KEENABLE_API_KEY``).
     enable_scholar:
         Whether to include Google Scholar search.
     enable_crawling:
@@ -158,6 +163,8 @@ class WebSearchAgent:
         *,
         tavily_api_key: str = "",
         exa_api_key: str = "",
+        keenable_enabled: bool = False,
+        keenable_api_key: str = "",
         enable_scholar: bool = True,
         enable_crawling: bool = True,
         enable_pdf: bool = True,
@@ -167,6 +174,9 @@ class WebSearchAgent:
     ) -> None:
         self.web_client = WebSearchClient(api_key=tavily_api_key)
         self.exa_client = ExaSearchClient(api_key=exa_api_key)
+        self.keenable_client = KeenableSearchClient(
+            api_key=keenable_api_key, enabled=keenable_enabled
+        )
         try:
             self.scholar_client = GoogleScholarClient()
         except ImportError:
@@ -271,6 +281,21 @@ class WebSearchAgent:
                             result.web_results.append(r)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Exa search failed: %s", exc)
+
+        # Keenable search (opt-in, complementary — merged and deduplicated)
+        if self.keenable_client.available:
+            try:
+                seen_urls = {r.url for r in result.web_results}
+                keenable_responses = self.keenable_client.search_multi(
+                    queries, max_results=self.max_web_results
+                )
+                for resp in keenable_responses:
+                    for r in resp.results:
+                        if r.url not in seen_urls:
+                            seen_urls.add(r.url)
+                            result.web_results.append(r)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Keenable search failed: %s", exc)
 
     def _run_scholar_search(
         self, result: WebSearchAgentResult, topic: str

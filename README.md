@@ -307,6 +307,8 @@ web_search:
   # exa_api_key_env: "EXA_API_KEY"      # Optional: Exa AI search (https://exa.ai)
   # exa_search_type: "auto"             # auto | neural | fast
   # tavily_api_key_env: "TAVILY_API_KEY"  # Optional: Tavily search
+  # keenable_enabled: false              # Optional, opt-in: Keenable search, works without a key (https://docs.keenable.ai)
+  # keenable_api_key_env: "KEENABLE_API_KEY"  # Optional key; requests are logged with or without one (https://docs.keenable.ai/data-privacy)
 
 # === Prompts ===
 prompts:
