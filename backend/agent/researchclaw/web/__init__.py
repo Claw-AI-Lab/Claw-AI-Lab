@@ -18,6 +18,7 @@ Public API
 from researchclaw.web.crawler import WebCrawler
 from researchclaw.web.search import WebSearchClient
 from researchclaw.web.exa_search import ExaSearchClient
+from researchclaw.web.keenable_search import KeenableSearchClient
 from researchclaw.web.scholar import GoogleScholarClient
 from researchclaw.web.pdf_extractor import PDFExtractor
 from researchclaw.web.agent import WebSearchAgent
@@ -26,6 +27,7 @@ __all__ = [
     "WebCrawler",
     "WebSearchClient",
     "ExaSearchClient",
+    "KeenableSearchClient",
     "GoogleScholarClient",
     "PDFExtractor",
     "WebSearchAgent",
