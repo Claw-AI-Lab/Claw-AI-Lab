@@ -26,6 +26,7 @@ from typing import Any
 from researchclaw.web.crawler import CrawlResult, WebCrawler
 from researchclaw.web.exa_search import ExaSearchClient
 from researchclaw.web.keenable_search import KeenableSearchClient
+from researchclaw.web.webrouter_search import WebRouterSearchClient
 from researchclaw.web.pdf_extractor import PDFContent, PDFExtractor
 from researchclaw.web.scholar import GoogleScholarClient, ScholarPaper
 from researchclaw.web.search import SearchResult, WebSearchClient, WebSearchResponse
@@ -144,6 +145,9 @@ class WebSearchAgent:
         Opt in to Keenable search (default off). Works keyless.
     keenable_api_key:
         Optional Keenable API key (falls back to ``KEENABLE_API_KEY``).
+    webrouter_enabled:
+        Opt in to WebRouter search (default off). Keyless; never reads
+        provider keys from the environment.
     enable_scholar:
         Whether to include Google Scholar search.
     enable_crawling:
@@ -165,6 +169,7 @@ class WebSearchAgent:
         exa_api_key: str = "",
         keenable_enabled: bool = False,
         keenable_api_key: str = "",
+        webrouter_enabled: bool = False,
         enable_scholar: bool = True,
         enable_crawling: bool = True,
         enable_pdf: bool = True,
@@ -177,6 +182,7 @@ class WebSearchAgent:
         self.keenable_client = KeenableSearchClient(
             api_key=keenable_api_key, enabled=keenable_enabled
         )
+        self.webrouter_client = WebRouterSearchClient(enabled=webrouter_enabled)
         try:
             self.scholar_client = GoogleScholarClient()
         except ImportError:
@@ -296,6 +302,21 @@ class WebSearchAgent:
                             result.web_results.append(r)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Keenable search failed: %s", exc)
+
+        # WebRouter search (opt-in, complementary — merged and deduplicated)
+        if self.webrouter_client.available:
+            try:
+                seen_urls = {r.url for r in result.web_results}
+                webrouter_responses = self.webrouter_client.search_multi(
+                    queries, max_results=self.max_web_results
+                )
+                for resp in webrouter_responses:
+                    for r in resp.results:
+                        if r.url not in seen_urls:
+                            seen_urls.add(r.url)
+                            result.web_results.append(r)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("WebRouter search failed: %s", exc)
 
     def _run_scholar_search(
         self, result: WebSearchAgentResult, topic: str

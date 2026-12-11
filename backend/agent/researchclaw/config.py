@@ -377,6 +377,7 @@ class WebSearchConfig:
     keenable_enabled: bool = False  # opt-in; works without a key
     keenable_api_key: str = ""
     keenable_api_key_env: str = "KEENABLE_API_KEY"
+    webrouter_enabled: bool = False  # opt-in; keyless, ignores provider keys in the environment
     enable_scholar: bool = True
     enable_crawling: bool = True
     enable_pdf_extraction: bool = True
@@ -514,6 +515,7 @@ class RCConfig:
                 keenable_enabled=bool(web_search.get("keenable_enabled", False)),
                 keenable_api_key=str(web_search.get("keenable_api_key", "")),
                 keenable_api_key_env=str(web_search.get("keenable_api_key_env", "KEENABLE_API_KEY")),
+                webrouter_enabled=bool(web_search.get("webrouter_enabled", False)),
                 enable_scholar=bool(web_search.get("enable_scholar", True)),
                 enable_crawling=bool(web_search.get("enable_crawling", True)),
                 enable_pdf_extraction=bool(web_search.get("enable_pdf_extraction", True)),

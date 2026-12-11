@@ -19,6 +19,7 @@ from researchclaw.web.crawler import WebCrawler
 from researchclaw.web.search import WebSearchClient
 from researchclaw.web.exa_search import ExaSearchClient
 from researchclaw.web.keenable_search import KeenableSearchClient
+from researchclaw.web.webrouter_search import WebRouterSearchClient
 from researchclaw.web.scholar import GoogleScholarClient
 from researchclaw.web.pdf_extractor import PDFExtractor
 from researchclaw.web.agent import WebSearchAgent
@@ -28,6 +29,7 @@ __all__ = [
     "WebSearchClient",
     "ExaSearchClient",
     "KeenableSearchClient",
+    "WebRouterSearchClient",
     "GoogleScholarClient",
     "PDFExtractor",
     "WebSearchAgent",

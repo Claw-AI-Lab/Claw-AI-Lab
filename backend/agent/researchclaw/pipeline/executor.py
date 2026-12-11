@@ -2626,6 +2626,7 @@ def _execute_literature_collect(
                 exa_api_key=exa_key,
                 keenable_enabled=config.web_search.keenable_enabled,
                 keenable_api_key=keenable_key,
+                webrouter_enabled=config.web_search.webrouter_enabled,
                 enable_scholar=config.web_search.enable_scholar,
                 enable_crawling=config.web_search.enable_crawling,
                 enable_pdf=config.web_search.enable_pdf_extraction,
