@@ -309,6 +309,8 @@ web_search:
   # tavily_api_key_env: "TAVILY_API_KEY"  # Optional: Tavily search
   # keenable_enabled: false              # Optional, opt-in: Keenable search, works without a key (https://docs.keenable.ai)
   # keenable_api_key_env: "KEENABLE_API_KEY"  # Optional key; requests are logged with or without one (https://docs.keenable.ai/data-privacy)
+  # webrouter_enabled: false             # Optional, opt-in: WebRouter keyless search; tries the next provider when one fails or returns nothing; needs `pip install "webrouter>=0.18,<0.19"` (https://github.com/Nimbleway/webrouter)
+  #                                     # Privacy: each query goes to the providers WebRouter tries, in order (Nimble first), until one answers; provider keys in the environment are not used
 
 # === Prompts ===
 prompts:

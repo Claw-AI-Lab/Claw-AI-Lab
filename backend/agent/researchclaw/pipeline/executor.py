@@ -2626,12 +2626,14 @@ def _execute_literature_collect(
                 exa_api_key=exa_key,
                 keenable_enabled=config.web_search.keenable_enabled,
                 keenable_api_key=keenable_key,
+                webrouter_enabled=config.web_search.webrouter_enabled,
                 enable_scholar=config.web_search.enable_scholar,
                 enable_crawling=config.web_search.enable_crawling,
                 enable_pdf=config.web_search.enable_pdf_extraction,
                 max_web_results=config.web_search.max_web_results,
                 max_scholar_results=config.web_search.max_scholar_results,
                 max_crawl_urls=config.web_search.max_crawl_urls,
+                search_time_budget=_WEB_SEARCH_TIMEOUT,
             )
 
             with ThreadPoolExecutor(max_workers=1) as _pool:
