@@ -9,6 +9,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from researchclaw.web.agent import WebSearchAgent, WebSearchAgentResult
+from researchclaw.web.search import SearchResult, WebSearchResponse
 from researchclaw.web.webrouter_search import (
     WebRouterSearchClient,
     _to_search_results,
@@ -214,7 +215,13 @@ class TestOuterDeadline:
 
         def slow_first_provider(queries, **kwargs):
             clock["t"] += first_provider_seconds
-            return [SimpleNamespace(results=[SimpleNamespace(url="https://first.com")])]
+            return [
+                WebSearchResponse(
+                    query=queries[0],
+                    results=[SearchResult(title="First", url="https://first.com", snippet="")],
+                    answer="first answer",
+                )
+            ]
 
         agent = WebSearchAgent(
             enable_scholar=False,
@@ -238,12 +245,14 @@ class TestOuterDeadline:
         result, router, elapsed = self._run(40.0)
         urls = [r.url for r in result.web_results]
         assert urls[0] == "https://first.com"
+        assert result.search_answer == "first answer"
         assert [c.kwargs["timeout"] for c in router.search.call_args_list] == [10.0]
         assert elapsed <= 60.0 - 10.0
 
     def test_no_time_left_skips_webrouter(self):
         result, router, elapsed = self._run(52.0)
         assert [r.url for r in result.web_results] == ["https://first.com"]
+        assert result.search_answer == "first answer"
         router.search.assert_not_called()
 
     def test_without_budget_uses_client_budget(self):
