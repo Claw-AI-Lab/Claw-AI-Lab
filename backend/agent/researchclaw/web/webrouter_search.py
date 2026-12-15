@@ -82,15 +82,21 @@ class WebRouterSearchClient:
         )
 
     def search_multi(
-        self, queries: list[str], *, max_results: int = 10
+        self,
+        queries: list[str],
+        *,
+        max_results: int = 10,
+        total_budget: float | None = None,
     ) -> list[WebSearchResponse]:
         """Run several queries with cross-query URL de-duplication.
 
-        All queries share one router and one time budget (``total_budget``).
-        Queries that would start after the budget is spent are skipped.
+        All queries share one router and one time budget: ``total_budget`` if
+        given (capped at the client's own), else the client's. Queries that
+        would start after the budget is spent are skipped.
         """
         if not self.available or not queries:
             return []
+        budget = self.total_budget if total_budget is None else min(self.total_budget, total_budget)
         start = time.monotonic()
         responses: list[WebSearchResponse] = []
         seen_urls: set[str] = set()
@@ -101,11 +107,11 @@ class WebRouterSearchClient:
             # use_environment=False: never read provider keys from the environment.
             with WebRouter(use_environment=False) as router:
                 for query in queries:
-                    remaining = self.total_budget - (time.monotonic() - start)
+                    remaining = budget - (time.monotonic() - start)
                     if remaining < 1.0:
                         logger.info(
                             "WebRouter time budget (%.0fs) spent; skipping %d queries",
-                            self.total_budget,
+                            budget,
                             len(queries) - len(responses),
                         )
                         break

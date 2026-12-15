@@ -322,3 +322,16 @@ def test_load_uses_file_parent_as_default_project_root(tmp_path: Path):
 
     assert config.project.name == "demo"
     assert config.knowledge_base.root == "docs/kb"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, False), (False, False), ("false", False), ("off", False), ("0", False), (1, False), (True, True)],
+)
+def test_webrouter_enabled_requires_real_boolean_true(tmp_path: Path, value, expected):
+    data = _valid_config_data()
+    web_search = cast(dict[str, object], data.setdefault("web_search", {}))
+    if value is not None:
+        web_search["webrouter_enabled"] = value
+    config = RCConfig.from_dict(data, project_root=tmp_path, check_paths=False)
+    assert config.web_search.webrouter_enabled is expected

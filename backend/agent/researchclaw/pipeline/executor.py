@@ -2633,6 +2633,7 @@ def _execute_literature_collect(
                 max_web_results=config.web_search.max_web_results,
                 max_scholar_results=config.web_search.max_scholar_results,
                 max_crawl_urls=config.web_search.max_crawl_urls,
+                search_time_budget=_WEB_SEARCH_TIMEOUT,
             )
 
             with ThreadPoolExecutor(max_workers=1) as _pool:

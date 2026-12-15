@@ -197,3 +197,55 @@ class TestTimeBudget:
             out = WebRouterSearchClient(enabled=True).search_multi(["a"])
         assert out == []
         assert "pip install" in caplog.text
+
+
+class TestOuterDeadline:
+    """WebRouter only gets what is left of the caller's search time budget."""
+
+    def _run(self, first_provider_seconds):
+        clock = {"t": 0.0}
+        module, _, router = _fake_web_router()
+
+        def slow_router_search(query, **kwargs):
+            clock["t"] += kwargs["timeout"]
+            return SimpleNamespace(provider="nimble", results=[_item(url=f"https://wr-{query}.com")])
+
+        router.search.side_effect = slow_router_search
+
+        def slow_first_provider(queries, **kwargs):
+            clock["t"] += first_provider_seconds
+            return [SimpleNamespace(results=[SimpleNamespace(url="https://first.com")])]
+
+        agent = WebSearchAgent(
+            enable_scholar=False,
+            enable_crawling=False,
+            enable_pdf=False,
+            webrouter_enabled=True,
+            search_time_budget=60.0,
+        )
+        fake_clock = lambda: clock["t"]  # noqa: E731
+        with patch.object(agent.web_client, "search_multi", side_effect=slow_first_provider), patch.object(
+            agent.exa_client, "search_multi", return_value=[]
+        ), patch.dict(sys.modules, {"web_router": module}), patch(
+            "researchclaw.web.agent.time.monotonic", fake_clock
+        ), patch("researchclaw.web.webrouter_search.time.monotonic", fake_clock):
+            result = agent.search_and_extract("topic", search_queries=["a", "b", "c"])
+        return result, router, clock["t"]
+
+    def test_slow_first_provider_caps_webrouter_and_keeps_results(self):
+        # First provider uses 40s of the 60s budget; WebRouter may use at most
+        # 60 - 40 - 10 (margin) = 10s, so only one 10s query runs.
+        result, router, elapsed = self._run(40.0)
+        urls = [r.url for r in result.web_results]
+        assert urls[0] == "https://first.com"
+        assert [c.kwargs["timeout"] for c in router.search.call_args_list] == [10.0]
+        assert elapsed <= 60.0 - 10.0
+
+    def test_no_time_left_skips_webrouter(self):
+        result, router, elapsed = self._run(52.0)
+        assert [r.url for r in result.web_results] == ["https://first.com"]
+        router.search.assert_not_called()
+
+    def test_without_budget_uses_client_budget(self):
+        agent = WebSearchAgent(enable_scholar=False, enable_crawling=False, enable_pdf=False)
+        assert agent.search_time_budget is None

@@ -33,6 +33,9 @@ from researchclaw.web.search import SearchResult, WebSearchClient, WebSearchResp
 
 logger = logging.getLogger(__name__)
 
+# Seconds kept free after WebRouter for the remaining steps to return.
+_WEBROUTER_DEADLINE_MARGIN = 10.0
+
 
 @dataclass
 class WebSearchAgentResult:
@@ -176,6 +179,7 @@ class WebSearchAgent:
         max_web_results: int = 10,
         max_scholar_results: int = 10,
         max_crawl_urls: int = 5,
+        search_time_budget: float | None = None,
     ) -> None:
         self.web_client = WebSearchClient(api_key=tavily_api_key)
         self.exa_client = ExaSearchClient(api_key=exa_api_key)
@@ -195,6 +199,11 @@ class WebSearchAgent:
         self.max_web_results = max_web_results
         self.max_scholar_results = max_scholar_results
         self.max_crawl_urls = max_crawl_urls
+        # Time the caller allows for the whole search_and_extract() call, if
+        # any. WebRouter runs after the other providers, so it only gets what
+        # is left of this, minus a margin for the steps after it to return.
+        self.search_time_budget = search_time_budget
+        self._search_deadline: float | None = None
 
     def search_and_extract(
         self,
@@ -218,6 +227,9 @@ class WebSearchAgent:
             Specific PDF URLs to extract. If None, extracts PDFs from search.
         """
         t0 = time.monotonic()
+        self._search_deadline = (
+            t0 + self.search_time_budget if self.search_time_budget else None
+        )
         result = WebSearchAgentResult(topic=topic)
 
         # 1. Generate search queries if not provided
@@ -305,10 +317,20 @@ class WebSearchAgent:
 
         # WebRouter search (opt-in, complementary — merged and deduplicated)
         if self.webrouter_client.available:
+            budget = None
+            if self._search_deadline is not None:
+                budget = (
+                    self._search_deadline - time.monotonic() - _WEBROUTER_DEADLINE_MARGIN
+                )
+            if budget is not None and budget < 1.0:
+                logger.info(
+                    "Skipping WebRouter search: too little of the search time budget left"
+                )
+                return
             try:
                 seen_urls = {r.url for r in result.web_results}
                 webrouter_responses = self.webrouter_client.search_multi(
-                    queries, max_results=self.max_web_results
+                    queries, max_results=self.max_web_results, total_budget=budget
                 )
                 for resp in webrouter_responses:
                     for r in resp.results:
