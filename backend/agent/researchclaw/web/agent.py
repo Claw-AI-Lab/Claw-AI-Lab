@@ -26,6 +26,7 @@ from typing import Any
 from researchclaw.web.crawler import CrawlResult, WebCrawler
 from researchclaw.web.exa_search import ExaSearchClient
 from researchclaw.web.keenable_search import KeenableSearchClient
+from researchclaw.web.firecrawl_search import FirecrawlSearchClient
 from researchclaw.web.pdf_extractor import PDFContent, PDFExtractor
 from researchclaw.web.scholar import GoogleScholarClient, ScholarPaper
 from researchclaw.web.search import SearchResult, WebSearchClient, WebSearchResponse
@@ -144,6 +145,10 @@ class WebSearchAgent:
         Opt in to Keenable search (default off). Works keyless.
     keenable_api_key:
         Optional Keenable API key (falls back to ``KEENABLE_API_KEY``).
+    firecrawl_enabled:
+        Opt in to Firecrawl search (default off). Works without a key.
+    firecrawl_api_key:
+        Optional Firecrawl API key (falls back to ``FIRECRAWL_API_KEY``).
     enable_scholar:
         Whether to include Google Scholar search.
     enable_crawling:
@@ -165,6 +170,8 @@ class WebSearchAgent:
         exa_api_key: str = "",
         keenable_enabled: bool = False,
         keenable_api_key: str = "",
+        firecrawl_enabled: bool = False,
+        firecrawl_api_key: str = "",
         enable_scholar: bool = True,
         enable_crawling: bool = True,
         enable_pdf: bool = True,
@@ -176,6 +183,9 @@ class WebSearchAgent:
         self.exa_client = ExaSearchClient(api_key=exa_api_key)
         self.keenable_client = KeenableSearchClient(
             api_key=keenable_api_key, enabled=keenable_enabled
+        )
+        self.firecrawl_client = FirecrawlSearchClient(
+            api_key=firecrawl_api_key, enabled=firecrawl_enabled
         )
         try:
             self.scholar_client = GoogleScholarClient()
@@ -296,6 +306,21 @@ class WebSearchAgent:
                             result.web_results.append(r)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Keenable search failed: %s", exc)
+
+        # Firecrawl search (opt-in, complementary, merged and deduplicated)
+        if self.firecrawl_client.available:
+            try:
+                seen_urls = {r.url for r in result.web_results}
+                firecrawl_responses = self.firecrawl_client.search_multi(
+                    queries, max_results=self.max_web_results
+                )
+                for resp in firecrawl_responses:
+                    for r in resp.results:
+                        if r.url not in seen_urls:
+                            seen_urls.add(r.url)
+                            result.web_results.append(r)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Firecrawl search failed: %s", exc)
 
     def _run_scholar_search(
         self, result: WebSearchAgentResult, topic: str
