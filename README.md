@@ -309,6 +309,7 @@ web_search:
   # tavily_api_key_env: "TAVILY_API_KEY"  # Optional: Tavily search
   # keenable_enabled: false              # Optional, opt-in: Keenable search, works without a key (https://docs.keenable.ai)
   # keenable_api_key_env: "KEENABLE_API_KEY"  # Optional key; requests are logged with or without one (https://docs.keenable.ai/data-privacy)
+  # searchapi_api_key_env: "SEARCHAPI_API_KEY"  # Optional: Google web results from SearchApi (https://www.searchapi.io/docs/google)
 
 # === Prompts ===
 prompts:

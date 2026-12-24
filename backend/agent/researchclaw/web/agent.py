@@ -29,6 +29,10 @@ from researchclaw.web.keenable_search import KeenableSearchClient
 from researchclaw.web.pdf_extractor import PDFContent, PDFExtractor
 from researchclaw.web.scholar import GoogleScholarClient, ScholarPaper
 from researchclaw.web.search import SearchResult, WebSearchClient, WebSearchResponse
+from researchclaw.web.searchapi_search import (
+    GOOGLE_REDIRECT_PREFIX,
+    SearchApiSearchClient,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -144,6 +148,9 @@ class WebSearchAgent:
         Opt in to Keenable search (default off). Works keyless.
     keenable_api_key:
         Optional Keenable API key (falls back to ``KEENABLE_API_KEY``).
+    searchapi_api_key:
+        SearchApi API key (optional, falls back to ``SEARCHAPI_API_KEY``).
+        Without a key SearchApi is not called.
     enable_scholar:
         Whether to include Google Scholar search.
     enable_crawling:
@@ -165,6 +172,7 @@ class WebSearchAgent:
         exa_api_key: str = "",
         keenable_enabled: bool = False,
         keenable_api_key: str = "",
+        searchapi_api_key: str = "",
         enable_scholar: bool = True,
         enable_crawling: bool = True,
         enable_pdf: bool = True,
@@ -177,6 +185,7 @@ class WebSearchAgent:
         self.keenable_client = KeenableSearchClient(
             api_key=keenable_api_key, enabled=keenable_enabled
         )
+        self.searchapi_client = SearchApiSearchClient(api_key=searchapi_api_key)
         try:
             self.scholar_client = GoogleScholarClient()
         except ImportError:
@@ -297,6 +306,21 @@ class WebSearchAgent:
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Keenable search failed: %s", exc)
 
+        # SearchApi (needs a key, complementary — merged and deduplicated)
+        if self.searchapi_client.available:
+            try:
+                seen_urls = {r.url for r in result.web_results}
+                searchapi_responses = self.searchapi_client.search_multi(
+                    queries, max_results=self.max_web_results
+                )
+                for resp in searchapi_responses:
+                    for r in resp.results:
+                        if r.url not in seen_urls:
+                            seen_urls.add(r.url)
+                            result.web_results.append(r)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("SearchApi search failed: %s", exc)
+
     def _run_scholar_search(
         self, result: WebSearchAgentResult, topic: str
     ) -> None:
@@ -370,6 +394,9 @@ class WebSearchAgent:
             if r.url and r.url not in seen:
                 # Skip PDF URLs (handled separately) and common non-content sites
                 if r.url.endswith(".pdf"):
+                    continue
+                # Google redirect links often serve a Google page, not the site
+                if r.url.startswith(GOOGLE_REDIRECT_PREFIX):
                     continue
                 seen.add(r.url)
                 urls.append(r.url)

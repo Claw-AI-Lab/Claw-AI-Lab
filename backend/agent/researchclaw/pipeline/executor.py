@@ -2621,11 +2621,15 @@ def _execute_literature_collect(
             keenable_key = config.web_search.keenable_api_key or os.environ.get(
                 config.web_search.keenable_api_key_env, ""
             )
+            searchapi_key = config.web_search.searchapi_api_key or os.environ.get(
+                config.web_search.searchapi_api_key_env, ""
+            )
             web_agent = WebSearchAgent(
                 tavily_api_key=tavily_key,
                 exa_api_key=exa_key,
                 keenable_enabled=config.web_search.keenable_enabled,
                 keenable_api_key=keenable_key,
+                searchapi_api_key=searchapi_key,
                 enable_scholar=config.web_search.enable_scholar,
                 enable_crawling=config.web_search.enable_crawling,
                 enable_pdf=config.web_search.enable_pdf_extraction,
